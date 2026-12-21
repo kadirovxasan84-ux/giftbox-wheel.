@@ -1,114 +1,252 @@
 <!doctype html>
 <html lang="ru">
-
 <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Daily Spin</title>
-    <script src="https://telegram.org/js/telegram-web-app.js"></script>
-    <style>
-        :root {
-            --bg1: #2b185e;
-            --bg2: #12162b;
-            --gold1: #ffe385;
-            --gold2: #b87714;
-            --text: #f5f7ff;
-            --muted: #aab5d4;
-            --glass: rgba(255, 255, 255, 0.08);
-            --line: rgba(255, 255, 255, 0.16);
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Daily Spin</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg1: #2b185e;
+      --bg2: #12162b;
+      --gold1: #ffe385;
+      --gold2: #b87714;
+      --text: #f5f7ff;
+      --muted: #aab5d4;
+      --glass: rgba(255, 255, 255, 0.08);
+      --line: rgba(255, 255, 255, 0.16);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% 28%, rgba(125, 76, 255, 0.45) 0%, transparent 55%),
+        linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 14px 86px;
+      overflow-x: hidden;
+    }
+    .top { text-align: center; width: 100%; max-width: 420px; }
+    .title { font-size: 13px; font-weight: 800; letter-spacing: 1.6px; text-transform: uppercase; opacity: 0.92; margin-bottom: 10px; }
+    .stars-box {
+      display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; border-radius: 999px;
+      background: rgba(15, 19, 38, 0.78); border: 1px solid rgba(255, 213, 94, 0.55);
+      box-shadow: 0 0 24px rgba(255, 196, 54, 0.2); font-size: 22px; font-weight: 900;
+    }
+    .sub { margin: 8px 0 12px; font-size: 12px; color: var(--muted); }
+    .wheel-stage {
+      position: relative; width: 320px; max-width: 88vw; height: 320px; max-height: 88vw;
+      display: grid; place-items: center; margin: 2px auto 14px;
+    }
+    .arrow {
+      position: absolute; top: -10px; z-index: 6; width: 0; height: 0;
+      border-left: 19px solid transparent; border-right: 19px solid transparent;
+      border-top: 38px solid var(--gold1); filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.65));
+    }
+    canvas {
+      width: 100%; height: 100%; border-radius: 50%; display: block;
+      box-shadow: 0 0 0 8px rgba(240, 188, 64, 0.28), 0 18px 42px rgba(0, 0, 0, 0.65);
+    }
+    .hub {
+      position: absolute; z-index: 5; width: 74px; height: 74px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #2d2552, #111324); border: 4px solid #ffd25e;
+      box-shadow: 0 0 20px rgba(68, 226, 255, 0.55), inset 0 0 14px rgba(255, 79, 179, 0.45);
+      display: grid; place-items: center; font-size: 32px;
+    }
+    .spin-btn {
+      width: min(296px, 84vw); padding: 12px 18px; border: 0; border-radius: 16px; cursor: pointer;
+      background: linear-gradient(180deg, #fff2b2 0%, var(--gold1) 36%, var(--gold2) 100%);
+      color: #2b1800; font-weight: 900; box-shadow: 0 6px 0 #744706, 0 14px 28px rgba(255, 196, 46, 0.35);
+    }
+    .spin-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .spin-main { display: block; font-size: 21px; letter-spacing: 0.6px; }
+    .spin-sub { display: block; font-size: 12px; font-weight: 800; }
+    .daily { margin-top: 10px; font-size: 11px; letter-spacing: 0.9px; color: var(--muted); text-transform: uppercase; }
+    .tries { margin-top: 12px; font-size: 12px; font-weight: 800; color: #e4ebff; }
+    .feed { display: flex; gap: 6px; width: 100%; max-width: 420px; margin-top: 8px; overflow: hidden; }
+    .pill { flex: 1 0 auto; padding: 6px 10px; border-radius: 999px; background: var(--glass); border: 1px solid var(--line); font-size: 11px; white-space: nowrap; }
+    .sheet { width: 100%; max-width: 420px; margin-top: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(14, 18, 36, 0.9); border: 1px solid var(--line); font-size: 13px; display: none; }
+    .nav {
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px;
+      padding: 6px; border-radius: 999px; background: rgba(12, 15, 29, 0.92); border: 1px solid var(--line);
+    }
+    .nav button { border: 0; background: transparent; color: var(--muted); font-size: 11px; font-weight: 800; padding: 8px 13px; border-radius: 999px; cursor: pointer; }
+    .nav button.active { background: rgba(255, 255, 255, 0.16); color: #fff; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div class="title">Daily Spin • Lucky Wheel</div>
+    <div class="stars-box">⭐ <span id="balance">1,250</span></div>
+    <div class="sub">Spin &amp; Win Daily Prizes!</div>
+  </div>
 
-        * {
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-            user-select: none;
-        }
+  <div class="wheel-stage">
+    <div class="arrow"></div>
+    <canvas id="wheel" width="680" height="680"></canvas>
+    <div class="hub">⭐</div>
+  </div>
 
-        body {
-            margin: 0;
-            min-height: 100vh;
-            font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-            color: var(--text);
-            background:
-                radial-gradient(circle at 50% 28%, rgba(125, 76, 255, 0.45) 0%, transparent 55%),
-                linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 100%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 16px 14px 86px;
-            overflow-x: hidden;
-        }
+  <button id="spinBtn" class="spin-btn">
+    <span class="spin-main">SPIN NOW!</span>
+    <span class="spin-sub">Cost: 10 ⭐</span>
+  </button>
 
-        .top {
-            text-align: center;
-            width: 100%;
-            max-width: 420px;
-        }
+  <div class="daily">1 Free Spin Daily</div>
+  <div class="tries">Tries remaining: <span id="tries">3</span></div>
 
-        .title {
-            font-size: 13px;
-            font-weight: 800;
-            letter-spacing: 1.6px;
-            text-transform: uppercase;
-            opacity: 0.92;
-            margin-bottom: 10px;
-        }
+  <div class="feed">
+    <div class="pill">@alex_k won 500 ⭐</div>
+    <div class="pill">@marta_v won VIP Crown</div>
+    <div class="pill">@dave_s won 100 ⭐</div>
+  </div>
 
-        .stars-box {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 20px;
-            border-radius: 999px;
-            background: rgba(15, 19, 38, 0.78);
-            border: 1px solid rgba(255, 213, 94, 0.55);
-            box-shadow: 0 0 24px rgba(255, 196, 54, 0.2);
-            font-size: 22px;
-            font-weight: 900;
-        }
+  <div id="sheet" class="sheet"></div>
 
-        .sub {
-            margin: 8px 0 12px;
-            font-size: 12px;
-            color: var(--muted);
-        }
+  <div class="nav">
+    <button class="active" data-tab="prizes">🎁 Prizes</button>
+    <button data-tab="rules">ⓘ Rules</button>
+    <button data-tab="leader">🏆 Leaderboard</button>
+  </div>
 
-        .wheel-stage {
-            position: relative;
-            width: min(336px, 88vw);
-            aspect-ratio: 1 / 1;
-            display: grid;
-            place-items: center;
-            margin: 2px auto 14px;
-        }
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.expand(); tg.ready(); }
 
-        .arrow {
-            position: absolute;
-            top: -10px;
-            z-index: 6;
-            width: 0;
-            height: 0;
-            border-left: 19px solid transparent;
-            border-right: 19px solid transparent;
-            border-top: 38px solid var(--gold1);
-            filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.65));
-        }
+    const SECTORS = [
+      { label: "100 STARS", icon: "⭐⭐⭐", color: "#7b3fe4", stars: 100, prize: "100 Stars" },
+      { label: "MYSTERY GIFT", icon: "🎁", color: "#d63384", stars: 0, prize: "Mystery Gift" },
+      { label: "VIP CROWN", icon: "👑", color: "#1d74d8", stars: 0, prize: "VIP Crown" },
+      { label: "MEGA GIFT", icon: "🎀", color: "#c98a1e", stars: 0, prize: "Mega Gift" },
+      { label: "MEGA JACKPOT", icon: "🧰", color: "#169c68", stars: 500, prize: "Mega Jackpot" },
+      { label: "FREE SPIN", icon: "🎟️", color: "#6835c9", stars: 0, prize: "Free Spin", freeSpin: true },
+      { label: "1,000 STARS", icon: "🪙", color: "#c5891b", stars: 1000, prize: "1,000 Stars" },
+      { label: "50 STARS", icon: "⭐⭐", color: "#2563eb", stars: 50, prize: "50 Stars" },
+    ];
 
-        canvas {
-            width: 100%;
-            height: 100%;
-            border-radius: 50%;
-            box-shadow:
-                0 0 0 8px rgba(240, 188, 64, 0.28),
-                0 18px 42px rgba(0, 0, 0, 0.65);
-        }
+    const COST = 10;
+    const canvas = document.getElementById("wheel");
+    const ctx = canvas.getContext("2d");
+    const balanceEl = document.getElementById("balance");
+    const triesEl = document.getElementById("tries");
+    const spinBtn = document.getElementById("spinBtn");
+    const sheet = document.getElementById("sheet");
 
-        .hub {
-            position: absolute;
-            z-index: 5;
-            width: 74px;
-            height: 74px;
-            border-radius: 50%;
-            background: radial-gradient(circle at 35% 30%, #2d2552, #111324);
-            border: 4px solid #ffd25e;
-            box-shadow: 0 0 20px rgba(68, 226, 255, 0
+    let balance = Number(localStorage.getItem("spin_balance") ?? 1250);
+    let tries = Number(localStorage.getItem("spin_tries") ?? 3);
+    let angleDeg = 0;
+    let spinning = false;
+
+    function sync() {
+      balanceEl.textContent = balance.toLocaleString("en-US");
+      triesEl.textContent = tries;
+      spinBtn.disabled = spinning || tries <= 0 || balance < COST;
+      localStorage.setItem("spin_balance", String(balance));
+      localStorage.setItem("spin_tries", String(tries));
+    }
+
+    function draw() {
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = cx - 24;
+      const step = (Math.PI * 2) / SECTORS.length;
+      const rot = (angleDeg * Math.PI) / 180;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, cx - 4, 0, Math.PI * 2);
+      ctx.fillStyle = "#dfa028";
+      ctx.fill();
+
+      SECTORS.forEach((s, i) => {
+        const start = rot + i * step - Math.PI / 2 - step / 2;
+        const end = start + step;
+
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = s.color;
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#ffe082";
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(start + step / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "900 22px system-ui, sans-serif";
+        ctx.fillText(s.label, r - 24, -4);
+        ctx.font = "28px system-ui, sans-serif";
+        ctx.fillText(s.icon, r - 28, 34);
+        ctx.restore();
+      });
+    }
+
+    function showSheet(text) {
+      sheet.style.display = "block";
+      sheet.textContent = text;
+    }
+
+    spinBtn.addEventListener("click", () => {
+      if (spinning || tries <= 0 || balance < COST) return;
+      spinning = true;
+      balance -= COST;
+      tries -= 1;
+      sync();
+
+      const idx = Math.floor(Math.random() * SECTORS.length);
+      const stepDeg = 360 / SECTORS.length;
+      const startDeg = ((angleDeg % 360) + 360) % 360;
+      const targetDeg = 360 * 6 + ((360 - idx * stepDeg) % 360);
+      const delta = targetDeg - startDeg;
+      const dur = 3800;
+      const t0 = performance.now();
+
+      function tick(now) {
+        const p = Math.min(1, (now - t0) / dur);
+        const ease = 1 - Math.pow(1 - p, 3.2);
+        angleDeg = startDeg + delta * ease;
+        draw();
+        if (p < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          const win = SECTORS[idx];
+          if (win.freeSpin) tries += 1;
+          balance += win.stars;
+          spinning = false;
+          sync();
+
+          showSheet(`Won: ${win.prize}`);
+          if (tg && typeof tg.sendData === "function") {
+            try { tg.sendData(JSON.stringify({ type: "wheel_win", prize: win.prize, stars: win.stars })); } catch (_) {}
+          }
+        }
+      }
+      requestAnimationFrame(tick);
+    });
+
+    document.querySelectorAll(".nav button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        if (tab === "prizes") showSheet("50 / 100 / 1,000 Stars, Mega Jackpot, Mystery Gift, VIP Crown, Mega Gift, Free Spin.");
+        if (tab === "rules") showSheet("1 spin = 10 ⭐. 1 free spin daily.");
+        if (tab === "leader") showSheet("1. @alex_k — 500 ⭐  2. @marta_v — VIP Crown  3. @dave_s — 100 ⭐");
+      });
+    });
+
+    draw();
+    sync();
+  </script>
+</body>
+</html>
